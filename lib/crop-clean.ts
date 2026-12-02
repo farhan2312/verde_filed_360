@@ -125,7 +125,10 @@ const CROP_CLEAN_RULES: [RegExp, string][] = [
   [/BEANS?|CHOLI|COWPEA|LOBIA|\bGUAR\b|GAUR BEAN/, "beans"],
   [/\bPEAS?\b|MATAR/, "pea"],
   [/MARIGOLD|MERIGOLD|GENDA/, "marigold"],
-  [/\bROSE\b|GUDHAL|HIBISCUS|\bFLOWER\b|\bPHOOL\b/, "flower"],
+  // Rose gets its own key so rose growers stay targetable; it MUST precede the catch-all
+  // flower rule below, or that rule swallows it into the generic "flower" bucket.
+  [/\bROSE\b|GULAB/, "rose"],
+  [/GUDHAL|HIBISCUS|\bFLOWER\b|\bPHOOL\b/, "flower"],
   [/KAHU|LETTUCE/, "lettuce"],
   [/SAPHEDA|EUCALYPTUS/, "eucalyptus"],
   [/\bMELON\b/, "melon"],

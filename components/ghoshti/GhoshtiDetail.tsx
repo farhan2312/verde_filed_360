@@ -37,7 +37,13 @@ export function GhoshtiDetail({ initial, role }: { initial: GhoshtiDetailVM; rol
   const reload = async () => { const fresh = await getGhoshti(g.id); if (fresh) setG(fresh); };
 
   const approve = async () => {
-    if (!(await confirm({ title: "Approve this Ghoshti?", message: `${g.attendees.length} attendee(s); ${existingCount} matched existing farmer(s) will be flagged as having attended a Ghoshti.`, confirmLabel: "Approve" }))) return;
+    // Attendance is gated on APPROVED (addGhoshtiAttendees refuses otherwise), so a Ghoshti awaiting
+    // approval always has zero attendees. Quoting "0 attendee(s); 0 matched" read like a fault to
+    // approvers. Only state the write-back when there is actually something to write back.
+    const msg = g.attendees.length
+      ? `${g.attendees.length} attendee(s); ${existingCount} matched existing farmer(s) will be flagged as having attended a Ghoshti.`
+      : "Attendance is recorded after approval — the organiser can add attendees once this is approved.";
+    if (!(await confirm({ title: "Approve this Ghoshti?", message: msg, confirmLabel: "Approve" }))) return;
     start(async () => { const r = await approveGhoshti(g.id); if (!r.ok) { alert(r.error ?? "Failed."); return; } reload(); });
   };
   const doReject = () => {

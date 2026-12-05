@@ -155,18 +155,26 @@ export function ghoshtiScopeWhere(scope: Scope): Scoped<Prisma.GhoshtiWhereInput
 }
 
 /**
- * Whether `scope` may approve/reject a Ghoshti created under `createdByRole` in `zone`.
- * Officer-created → RM of the SAME zone, or any central/sysadmin. RM-created → central/sysadmin only.
- * Nobody may approve their own creation implicitly here — callers still block self-approval by userId.
+ * Whether `scope` may approve/reject a Ghoshti created under `createdByRole` at `storeId`.
+ * Officer-created → the RM who MANAGES that store, or any central/sysadmin. RM-created →
+ * central/sysadmin only. Nobody may approve their own creation implicitly here — callers still
+ * block self-approval by userId.
+ *
+ * Keyed on the managed store, not on zone. `Scope.zone` is `User.zone`, documented above as display
+ * only and null for most Verde RMs, while an RM's stores can span several zones (one spans nine).
+ * Matching on it meant an RM saw a pending Ghoshti at their own store — visibility already goes
+ * through `rmStoreIds` — and was then refused by this check. It also let an RM whose zone happened
+ * to match approve at a store they do not manage. The store is the scope axis everywhere else.
  */
 export function canApproveGhoshti(
   scope: Scope,
   createdByRole: string | null | undefined,
-  zone: string | null | undefined,
+  storeId: number | null | undefined,
 ): boolean {
   if (scope.role === "central" || scope.role === "sysadmin") return true;
   if (createdByRole === "officer" && scope.role === "regional") {
-    return !!scope.zone && scope.zone === zone;
+    const ids = rmStoreIds(scope);
+    return ids !== "none" && storeId != null && ids.includes(storeId);
   }
   return false;
 }

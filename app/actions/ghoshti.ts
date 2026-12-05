@@ -226,7 +226,7 @@ export async function approveGhoshti(ghoshtiId: number): Promise<{ ok: boolean; 
   const scope = await getScope();
   const g = await prisma.ghoshti.findUnique({ where: { id: ghoshtiId } });
   if (!g) return { ok: false, error: "Ghoshti not found." };
-  if (!canApproveGhoshti(scope, g.createdByRole, g.zone)) return { ok: false, error: "You are not allowed to approve this Ghoshti." };
+  if (!canApproveGhoshti(scope, g.createdByRole, g.storeId)) return { ok: false, error: "You are not allowed to approve this Ghoshti." };
   if (!canManage(scope.role) && scope.userId != null && scope.userId === g.createdById) {
     return { ok: false, error: "You cannot approve a Ghoshti you created." };
   }
@@ -246,7 +246,7 @@ export async function rejectGhoshti(input: { ghoshtiId: number; note?: string })
   const scope = await getScope();
   const g = await prisma.ghoshti.findUnique({ where: { id: input.ghoshtiId } });
   if (!g) return { ok: false, error: "Ghoshti not found." };
-  if (!canApproveGhoshti(scope, g.createdByRole, g.zone)) return { ok: false, error: "You are not allowed to reject this Ghoshti." };
+  if (!canApproveGhoshti(scope, g.createdByRole, g.storeId)) return { ok: false, error: "You are not allowed to reject this Ghoshti." };
 
   const actor = await getActor();
   await prisma.ghoshti.update({
@@ -274,7 +274,7 @@ export async function deleteGhoshti(ghoshtiId: number): Promise<{ ok: boolean; e
 /**
  * How many PENDING Ghoshtis the current user can approve — drives the sidebar badge so approvals
  * aren't delayed. Central/sysadmin see every pending one; an RM sees officer-created pending meetups
- * in their own zone (mirrors canApproveGhoshti); everyone else sees none. Own creations never count
+ * at a store they manage (mirrors canApproveGhoshti); everyone else sees none. Own creations never count
  * (central/sysadmin auto-approve theirs; an RM's own are RM-created, not officer-created).
  */
 export async function countPendingGhoshtiApprovals(): Promise<number> {
@@ -283,8 +283,12 @@ export async function countPendingGhoshtiApprovals(): Promise<number> {
     if (scope.role === "central" || scope.role === "sysadmin") {
       return await prisma.ghoshti.count({ where: { status: "PENDING" } });
     }
-    if (scope.role === "regional" && scope.zone) {
-      return await prisma.ghoshti.count({ where: { status: "PENDING", createdByRole: "officer", zone: scope.zone } });
+    // Same axis as canApproveGhoshti: the stores this RM manages. Counting by scope.zone left the
+    // badge at 0 for every RM with a null User.zone, i.e. most of them.
+    if (scope.role === "regional" && scope.managedStoreIds?.length) {
+      return await prisma.ghoshti.count({
+        where: { status: "PENDING", createdByRole: "officer", storeId: { in: scope.managedStoreIds }, NOT: { createdById: scope.userId } },
+      });
     }
     return 0;
   } catch {
@@ -318,7 +322,7 @@ export async function listGhoshtis(filter?: { status?: string }): Promise<Ghosht
     createdBy: g.createdByName ?? "—",
     createdByRole: g.createdByRole,
     createdAt: g.createdAt.toISOString(),
-    canApprove: g.status === "PENDING" && canApproveGhoshti(scope, g.createdByRole, g.zone)
+    canApprove: g.status === "PENDING" && canApproveGhoshti(scope, g.createdByRole, g.storeId)
       && !(!canManage(scope.role) && scope.userId != null && scope.userId === g.createdById),
     canDelete: canManage(scope.role) || (scope.userId != null && scope.userId === g.createdById),
   }));
@@ -356,7 +360,7 @@ export async function getGhoshti(id: number): Promise<GhoshtiDetailVM | null> {
       id: a.id, mobile: a.mobile, name: a.name, isExisting: a.isExisting,
       matchedFarmerId: a.matchedFarmerId, attended: a.attended, remarks: a.remarks,
     })),
-    canApprove: g.status === "PENDING" && canApproveGhoshti(scope, g.createdByRole, g.zone) && !(!canManage(scope.role) && mine),
+    canApprove: g.status === "PENDING" && canApproveGhoshti(scope, g.createdByRole, g.storeId) && !(!canManage(scope.role) && mine),
     canEdit: canManage(scope.role) || (mine && g.status !== "REJECTED"),
     canRecordAttendance: g.status === "APPROVED" && (canManage(scope.role) || mine),
   };

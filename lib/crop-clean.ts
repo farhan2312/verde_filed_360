@@ -95,7 +95,7 @@ const CROP_CLEAN_RULES: [RegExp, string][] = [
   [/RADISH|MOOLI/, "radish"],
   [/PUMPKIN|KADDU/, "pumpkin"],
   [/PARWAL|POINTED GOURD/, "pointed_gourd"],
-  [/GILOD|GILOR|TINDORA|TENDLI|IVY ?GOURD/, "ivy_gourd"],
+  [/GILOD|GILOR|TINDORA|TENDLI|KUND[AE]?RU|IVY ?GOURD/, "ivy_gourd"],
   [/BOTTELE|BOTTLE ?GAURD|BOTTLE ?GOURD|LAUKI/, "bottle_gourd"],
   [/KARELA|KARAILA|BITTER ?GOURD/, "bitter_gourd"],
   [/SPONGE ?GOURD|SONGE ?GOURD|TOREE|TORI/, "sponge_gourd"],

@@ -52,11 +52,11 @@ export const FALLBACK_OPTIONS: Record<FieldKey, string[]> = {
     "Wheat", "Paddy", "Maize", "Mustard", "Potato", "Sugarcane", "Gram",
     "Arhar (Tur)", "Urad", "Moong", "Soybean", "Groundnut", "Cotton", "Tobacco",
     "Vegetables", "Fruits",
-    // Gujarat (Verde) — seed spices, castor and sesame: the region's rabi/kharif mainstays,
-    // plus the two floriculture crops the field team asked for.
+    // Gujarat (Verde) — what the field team actually grows here: seed spices, castor and
+    // sesame, the floriculture crops, banana, and ivy gourd (tendli / kundru / gilodi).
     // Spelling matters: these strings go through cleanCrop(), which matches "Castor" (not
     // "Caster") and "Til" (not "Till"). A near-miss is dropped as junk, not stored.
-    "Castor", "Cumin", "Fennel", "Coriander", "Garlic", "Til (Sesame)", "Marigold", "Rose",
+    "Castor", "Cumin", "Fennel", "Coriander", "Garlic", "Til (Sesame)", "Marigold", "Rose", "Banana", "Tendli (Gilodi)",
     "Other",
   ],
   crop: [
@@ -64,11 +64,11 @@ export const FALLBACK_OPTIONS: Record<FieldKey, string[]> = {
     "Arhar (Tur)", "Urad", "Moong", "Soybean", "Groundnut", "Cotton", "Tobacco",
     "Tomato", "Onion", "Chilli", "Brinjal", "Okra", "Cabbage", "Cauliflower",
     "Pea",
-    // Gujarat (Verde) — seed spices, castor and sesame: the region's rabi/kharif mainstays,
-    // plus the two floriculture crops the field team asked for.
+    // Gujarat (Verde) — what the field team actually grows here: seed spices, castor and
+    // sesame, the floriculture crops, banana, and ivy gourd (tendli / kundru / gilodi).
     // Spelling matters: these strings go through cleanCrop(), which matches "Castor" (not
     // "Caster") and "Til" (not "Till"). A near-miss is dropped as junk, not stored.
-    "Castor", "Cumin", "Fennel", "Coriander", "Garlic", "Til (Sesame)", "Marigold", "Rose",
+    "Castor", "Cumin", "Fennel", "Coriander", "Garlic", "Til (Sesame)", "Marigold", "Rose", "Banana", "Tendli (Gilodi)",
     "Other",
   ],
   pests: [

@@ -89,8 +89,16 @@ async function main() {
     if (tokenData.expires_at) bad("This token EXPIRES — generate a System User token with expiration set to Never.");
     hasMsg ? ok("Scope whatsapp_business_messaging granted") : bad("Scope whatsapp_business_messaging MISSING");
     hasMgmt ? ok("Scope whatsapp_business_management granted") : bad("Scope whatsapp_business_management MISSING");
+    // NOTE: granular_scopes[].target_ids is frequently EMPTY for a System User token even when the
+    // asset IS assigned and working — Meta does not populate it reliably here. Treating that as a
+    // failure sent us hunting through Business settings while the real blocker was elsewhere, so it
+    // is reported as information only. Section 4 below is the authoritative test: it actually calls
+    // the WABA.
     if (waTargets.length) ok(`Granted on WhatsApp asset(s): ${waTargets.join(", ")}`);
-    else warn("The token is not granted on ANY WhatsApp asset — the system user has no WABA assigned to it.");
+    else {
+      console.log("  INFO  debug_token lists no WhatsApp asset targets. That field is often blank");
+      console.log("        for System User tokens even when access works - section 4 is the real test.");
+    }
   } else if (dbg.status !== 200) warn(`Could not inspect the token: ${errOf(dbg.body)}`);
 
   console.log("\n3. Sending — can the token use this number?\n");
@@ -137,15 +145,17 @@ async function main() {
       if (!hasMgmt) {
         console.log("        → CAUSE: the token lacks the whatsapp_business_management scope.");
         console.log("          FIX: regenerate the System User token with that permission ticked.");
-      } else if (!waTargets.includes(wabaId)) {
-        console.log("        → CAUSE: the scope IS granted, but this WABA is not assigned to the system user,");
-        console.log(`          so the token has no access to object ${wabaId}. Re-ticking permissions will NOT help.`);
-        console.log("          FIX: Business settings -> Users -> System users -> pick the user -> Add assets ->");
-        console.log("               WhatsApp accounts -> tick the Verde WABA -> enable 'Manage WhatsApp business");
-        console.log("               account' -> Save. Then generate a NEW token (asset grants are baked in at");
-        console.log("               generation time, so the existing token stays blind).");
       } else {
-        console.log(`        → Scope and asset both look right. Check WHATSAPP_WABA_ID (${wabaId}) is the Verde WABA.`);
+        console.log("        → CAUSE: the scope IS granted, so this is almost certainly the WABA not being");
+        console.log(`          assigned to the system user — the token has no access to object ${wabaId}.`);
+        console.log("          Re-ticking permissions will NOT help.");
+        console.log("          FIX: business.facebook.com -> Settings -> Business assets -> Messaging accounts");
+        console.log("               (NOT 'WhatsApp accounts' — the WABA lives under Messaging accounts) -> pick");
+        console.log("               the Verde account -> People -> Assign people -> the system user -> Full");
+        console.log("               access -> Save. Then generate a NEW token: asset grants are baked in at");
+        console.log("               generation time, so the existing token stays blind.");
+        console.log(`          If it still fails after that, check WHATSAPP_WABA_ID (${wabaId}) is the Messaging`);
+        console.log("          Account ID shown on the app's WhatsApp -> API Setup page, under Step 2.");
       }
     }
   }

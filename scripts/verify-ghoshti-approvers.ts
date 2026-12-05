@@ -32,7 +32,7 @@ async function main() {
   const fails: string[] = [];
   for (const g of gs) {
     const approvers = users.filter((u) => {
-      const scope = { role: "regional" as const, userId: u.id, storeId: null, zone: u.zone, managedStoreIds: managed.get(u.id) ?? null };
+      const scope = { role: "regional" as const, userId: u.id, storeId: null, zone: u.zone, managedStoreIds: managed.get(u.id) ?? null, managedZones: null };
       // The rule, then the self-approval guard approveGhoshti() applies on top of it.
       return canApproveGhoshti(scope, g.createdByRole, g.storeId) && u.id !== g.createdById;
     });

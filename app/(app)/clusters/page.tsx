@@ -59,7 +59,8 @@ export default async function FarmerClustersPage() {
         stores={stores}
         canChain={canCreate}
         canCreate={canCreate}
-        scopeLabel={scope.role === "regional" ? scope.zone : null}
+        /* Every zone this RM covers, not the single User.zone label (blank for most of them). */
+        scopeLabel={scope.role === "regional" ? ((scope.managedZones ?? []).join(", ") || scope.zone) : null}
       />
     </div>
   );

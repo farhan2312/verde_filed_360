@@ -14,8 +14,15 @@ export interface Scope {
   role: RoleKey;
   userId: number | null;
   storeId: number | null; // officer's store
-  zone: string | null; // regional manager's region label (display only — NOT the scope axis)
-  managedStoreIds: number[] | null; // RM's assigned stores (Store.regionalManager == their name); null for non-RM
+  zone: string | null; // regional manager's own User.zone label (display only — NOT the scope axis)
+  managedStoreIds: number[] | null; // RM's assigned stores (Store.rmUserIds); null for non-RM
+  /**
+   * Every zone the RM actually covers, derived from the zones of `managedStoreIds`. An RM is not
+   * confined to one region: Verde's RMs span up to nine, and `User.zone` is a single nullable string
+   * that cannot say so (it is empty for 7 of 8 of them). Derived rather than stored so it can never
+   * drift from the store assignment that defines it. Null for non-RMs.
+   */
+  managedZones: string[] | null;
 }
 
 /**
@@ -47,10 +54,18 @@ export async function managedStoreIdsFor(userId: number, name: string): Promise<
  */
 export const getScope = cache(async (): Promise<Scope> => {
   const [role, session] = await Promise.all([getRole(), getSession()]);
-  if (!session) return { role, userId: null, storeId: null, zone: null, managedStoreIds: null };
+  if (!session) return { role, userId: null, storeId: null, zone: null, managedStoreIds: null, managedZones: null };
   const u = await prisma.user.findUnique({ where: { id: session.userId }, select: { name: true, storeId: true, zone: true } });
   const managedStoreIds = role === "regional" ? await managedStoreIdsFor(session.userId, u?.name ?? "") : null;
-  return { role, userId: session.userId, storeId: u?.storeId ?? null, zone: u?.zone ?? null, managedStoreIds };
+  // The zones those stores sit in. One extra indexed lookup, and it keeps every zone-shaped question
+  // answerable for an RM whose User.zone is blank or who covers more than one region.
+  const managedZones = managedStoreIds?.length
+    ? [...new Set((await prisma.store.findMany({ where: { id: { in: managedStoreIds } }, select: { zone: true } }))
+        .map((x) => x.zone).filter((z): z is string => !!z))].sort()
+    : managedStoreIds
+      ? []
+      : null;
+  return { role, userId: session.userId, storeId: u?.storeId ?? null, zone: u?.zone ?? null, managedStoreIds, managedZones };
 });
 
 /** Central team + Sysadmin may create / extend / delete projects & campaigns. */

@@ -189,7 +189,14 @@ async function writeVisitsSheet(
   if (scope.role === "officer") {
     vc.push(Prisma.sql`(v."storeId" = ${scope.storeId} OR (v."storeId" IS NULL AND f."storeId" = ${scope.storeId}))`);
   } else if (scope.role === "regional") {
-    vc.push(Prisma.sql`(vs."zone" = ${scope.zone} OR (v."storeId" IS NULL AND fs."zone" = ${scope.zone}))`);
+    // Scope by the stores this RM manages, mirroring the officer branch above and every other
+    // RM-scoped query. The old test was `zone = scope.zone`, i.e. User.zone, which is null for
+    // most Verde RMs, so the comparison matched nothing and their export came out empty. It also
+    // could only ever name ONE region, while an RM may cover nine. An empty set fails closed.
+    const ids = scope.managedStoreIds ?? [];
+    vc.push(ids.length
+      ? Prisma.sql`(v."storeId" = ANY(${ids}) OR (v."storeId" IS NULL AND f."storeId" = ANY(${ids})))`
+      : Prisma.sql`false`);
   }
   if (f.storeIds?.length) vc.push(Prisma.sql`(v."storeId" = ANY(${f.storeIds}) OR (v."storeId" IS NULL AND f."storeId" = ANY(${f.storeIds})))`);
   if (f.zones?.length) vc.push(Prisma.sql`(vs."zone" = ANY(${f.zones}) OR (v."storeId" IS NULL AND fs."zone" = ANY(${f.zones})))`);
@@ -441,7 +448,7 @@ export async function GET(req: NextRequest) {
 
       // ── One combined "Filters applied" sheet covering everything in this file ──
       const fyLbl = (y: number) => `FY ${y}-${String((y + 1) % 100).padStart(2, "0")}`;
-      const scopeLabel = scope.role === "officer" ? "Your store only" : scope.role === "regional" ? "Your district only" : "All stores / districts";
+      const scopeLabel = scope.role === "officer" ? "Your store only" : scope.role === "regional" ? `Your stores only (${(scope.managedZones ?? []).join(", ") || "none assigned"})` : "All stores / districts";
       const wf = wb.addWorksheet("Filters applied");
       const fRows: (string | number)[][] = [
         ["Filter", "Applied"],

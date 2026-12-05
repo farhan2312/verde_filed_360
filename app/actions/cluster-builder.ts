@@ -88,7 +88,7 @@ export async function getStoreFarmers(
       // Crop tags grown by this store's farmers (sales ∪ visit), most common first.
       prisma.$queryRaw<{ crop: string; n: number }[]>(Prisma.sql`
         SELECT unnest("cropTags") crop, COUNT(*)::int n FROM "Farmer"
-        WHERE "storeId" IN (${Prisma.join(storeIds)}) GROUP BY 1 ORDER BY 2 DESC LIMIT 40`),
+        WHERE "storeId" IN (${Prisma.join(storeIds)}) GROUP BY 1 ORDER BY 2 DESC`),
       // Target pests mapped from this store's farmers' purchased item codes, most common first.
       prisma.$queryRaw<{ pest: string; n: number }[]>(Prisma.sql`
         SELECT unnest("pestTags") pest, COUNT(*)::int n FROM "Farmer"

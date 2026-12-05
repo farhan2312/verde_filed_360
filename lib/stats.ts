@@ -107,8 +107,11 @@ export const getHeaderCounts = unstable_cache(
 export const getGlobalCropFacet = unstable_cache(
   async (): Promise<{ crop: string; count: number }[]> => {
     try {
+      // No LIMIT: the crop vocabulary is a closed set (~56 keys from CROP_CLEAN_RULES), so the
+      // whole list is small and a cap silently hides the long tail from the filter. Pests stay
+      // capped — cleanPest() is open-ended, so that list can grow without bound.
       const rows = await prisma.$queryRawUnsafe<{ crop: string; n: number }[]>(
-        `SELECT unnest("cropTags") crop, COUNT(*)::int n FROM "Farmer" GROUP BY 1 ORDER BY 2 DESC LIMIT 40`);
+        `SELECT unnest("cropTags") crop, COUNT(*)::int n FROM "Farmer" GROUP BY 1 ORDER BY 2 DESC`);
       return rows.map((r) => ({ crop: r.crop, count: Number(r.n) }));
     } catch { return []; }
   },

@@ -127,11 +127,11 @@ export default async function FarmersPage({
       scope.role === "officer" && scope.storeId != null
         ? prisma.$queryRaw<{ crop: string; n: number }[]>(Prisma.sql`
             SELECT unnest("cropTags") crop, COUNT(*)::int n FROM "Farmer"
-            WHERE "storeId" = ${scope.storeId} GROUP BY 1 ORDER BY 2 DESC LIMIT 40`).then((r) => r.map((x) => ({ crop: x.crop, count: Number(x.n) })))
+            WHERE "storeId" = ${scope.storeId} GROUP BY 1 ORDER BY 2 DESC`).then((r) => r.map((x) => ({ crop: x.crop, count: Number(x.n) })))
         : scope.role === "regional" && scope.managedStoreIds?.length
           ? prisma.$queryRaw<{ crop: string; n: number }[]>(Prisma.sql`
               SELECT unnest("cropTags") crop, COUNT(*)::int n FROM "Farmer"
-              WHERE "storeId" = ANY(${scope.managedStoreIds}) GROUP BY 1 ORDER BY 2 DESC LIMIT 40`).then((r) => r.map((x) => ({ crop: x.crop, count: Number(x.n) })))
+              WHERE "storeId" = ANY(${scope.managedStoreIds}) GROUP BY 1 ORDER BY 2 DESC`).then((r) => r.map((x) => ({ crop: x.crop, count: Number(x.n) })))
           : getGlobalCropFacet(),
       // Target pests — same pattern.
       scope.role === "officer" && scope.storeId != null
